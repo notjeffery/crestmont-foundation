@@ -69,7 +69,7 @@
              </button>
 
              <p className="mt-4 flex items-center gap-2 text-xs text-ink/60">
-               <Phone size={14} /> Prefer to talk? Call 1-800-000-0000 (placeholder)
+               <Phone size={14} /> Prefer to talk? Call 1-315-523-2244
              </p>
            </form>
          </div>

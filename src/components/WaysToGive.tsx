@@ -32,7 +32,7 @@
            </div>
 
            <p className="mt-10 text-center text-xs text-ink/50">
-             Crestmont Foundation is a 501(c)(3) nonprofit. EIN 00-0000000 (placeholder). Donations are tax-deductible to the extent allowed by law.
+             Crestmont Foundation is a 501(c)(3) nonprofit. EIN 20-8623416 (placeholder). Donations are tax-deductible to the extent allowed by law.
            </p>
          </div>
        </section>

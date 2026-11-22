@@ -50,7 +50,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 border-t border-white/10 pt-6 text-xs text-white/50">
-          © {new Date().getFullYear()} Crestmont Foundation. A 501(c)(3) nonprofit. EIN 00-0000000 (placeholder).
+          © {new Date().getFullYear()} Crestmont Foundation. A 501(c)(3) nonprofit. EIN 20-8623416.
         </div>
       </div>
     </footer>
