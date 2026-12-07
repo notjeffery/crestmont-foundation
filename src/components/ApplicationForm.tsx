@@ -6,10 +6,11 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { beforeYouApply, steps, type Field, type InputField } from "@/lib/applicationSchema";
 import { sendApplication, type ApplicationData } from "@/lib/submitApplication";
+import { isValidUsDate } from "@/lib/validateApplication";
 
-// Set to false while building so you can click through steps without filling fields.
-// Turn it back on (true) before the form goes live.
-const ENFORCE_VALIDATION = false;
+// When true, every required question must be answered before moving to the next step.
+// Set to false only while building, if you want to click through without filling fields.
+const ENFORCE_VALIDATION = true;
 
 const WATCHED = ["hasDependentChildren", "housingAtRisk", "employmentStatus", "childCount"];
 
@@ -44,7 +45,19 @@ function LabelText({ label, required }: { label: string; required?: boolean }) {
   );
 }
 
+// Dates are always entered and shown as mm/dd/yyyy (US format). A native browser date
+// box follows the computer's region instead, so we use a formatted text box.
+const US_DATE_PATTERN = "(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])/[0-9]{4}";
+
+function formatUsDate(raw: string) {
+  const d = raw.replace(/\D/g, "").slice(0, 8);
+  if (d.length <= 2) return d;
+  if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
+  return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
+}
+
 function InputView({ f }: { f: InputField }) {
+  const isDate = f.kind === "date";
   return (
     <Wrapper>
       <label htmlFor={f.name} className={labelCls}>
@@ -54,16 +67,26 @@ function InputView({ f }: { f: InputField }) {
       <input
         id={f.name}
         name={f.name}
-        type={f.kind}
+        type={isDate ? "text" : f.kind}
         required={f.required}
-        min={f.min}
-        max={f.max}
+        min={isDate ? undefined : f.min}
+        max={isDate ? undefined : f.max}
         step={f.step}
-        inputMode={f.inputMode}
-        placeholder={f.placeholder}
+        inputMode={isDate ? "numeric" : f.inputMode}
+        placeholder={isDate ? "mm/dd/yyyy" : f.placeholder}
+        maxLength={isDate ? 10 : undefined}
+        pattern={isDate ? US_DATE_PATTERN : undefined}
+        data-us-date={isDate ? "true" : undefined}
+        onInput={
+          isDate
+            ? (e) => {
+                e.currentTarget.value = formatUsDate(e.currentTarget.value);
+              }
+            : undefined
+        }
         className={inputCls}
       />
-      <ErrorMsg />
+      <ErrorMsg text={isDate ? "Please enter a date as mm/dd/yyyy." : undefined} />
     </Wrapper>
   );
 }
@@ -163,6 +186,11 @@ function validateStep(stepEl: HTMLElement | null): boolean {
       if (!el.value.trim() || !el.checkValidity()) markBad(el);
     });
 
+  // Dates must be real calendar dates (not 02/31/2020) and not in the future.
+  stepEl.querySelectorAll<HTMLInputElement>('input[data-us-date="true"]').forEach((el) => {
+    if (el.value.trim() && !isValidUsDate(el.value)) markBad(el);
+  });
+
   if (bad.length > 0) bad[0].scrollIntoView({ behavior: "smooth", block: "center" });
   return bad.length === 0;
 }
@@ -251,8 +279,12 @@ export default function ApplicationForm({ program, zip }: Props) {
     try {
       await sendApplication(collectData());
       setDone(true);
-    } catch {
-      alert("Something went wrong submitting your application. Please check your connection and try again.");
+    } catch (err) {
+      alert(
+        err instanceof Error && err.message
+          ? err.message
+          : "Something went wrong submitting your application. Please check your connection and try again.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -381,6 +413,14 @@ export default function ApplicationForm({ program, zip }: Props) {
       >
         <input type="hidden" name="program" value={program ?? ""} />
         <input type="hidden" name="zip" value={zip ?? ""} />
+
+        {/* Spam trap: real visitors never see or fill this in. */}
+        <div aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
+          <label>
+            Website
+            <input name="website" type="text" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
 
         <section ref={(el) => { stepRefs.current[0] = el; }} hidden={step !== 0}>
           <h2 className="font-serif text-2xl font-bold text-ink sm:text-3xl">{beforeYouApply.title}</h2>
